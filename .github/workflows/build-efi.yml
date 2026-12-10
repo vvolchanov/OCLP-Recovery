@@ -1,0 +1,54 @@
+
+name: Build OpenCore iMac18,3
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+
+    steps:
+      - name: Download OCLP 3.0.0 RC5
+        run: |
+          curl -fL --retry 3 \
+            https://github.com/dortania/OpenCore-Legacy-Patcher/releases/download/3.0.0-rc.5/OpenCore-Patcher.pkg \
+            -o OpenCore-Patcher.pkg
+
+      - name: Install OCLP
+        run: |
+          pkgutil --check-signature OpenCore-Patcher.pkg
+          sudo installer -pkg OpenCore-Patcher.pkg -target /
+
+      - name: Build EFI for iMac18,3
+        run: |
+          "/Library/Application Support/Dortania/OpenCore-Patcher.app/Contents/MacOS/OpenCore-Patcher" \
+            --build \
+            --model iMac18,3 \
+            --disable_sip \
+            --disable_smb
+
+      - name: Check and package EFI
+        run: |
+          cd Build-Folder/OpenCore-Build
+          test -f EFI/OC/config.plist
+          test -f EFI/OC/OpenCore.efi
+
+          if [ ! -f EFI/BOOT/BOOTx64.efi ]; then
+            mkdir -p EFI/BOOT
+            cp System/Library/CoreServices/boot.efi EFI/BOOT/BOOTx64.efi
+          fi
+
+          plutil -lint EFI/OC/config.plist
+          zip -r "$GITHUB_WORKSPACE/EFI-iMac18-3.zip" EFI
+
+      - name: Upload EFI
+        uses: actions/upload-artifact@v4
+        with:
+          name: OCLP-3.0.0-RC5-iMac18-3
+          path: EFI-iMac18-3.zip
+          if-no-files-found: error
