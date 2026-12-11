@@ -1,5 +1,5 @@
 
-name: Build OpenCore iMac18,3
+name: Build OpenCore iMac14,2
 
 on:
   workflow_dispatch:
@@ -65,11 +65,30 @@ jobs:
 
           plutil -lint EFI/OC/config.plist
 
-          python -c 'import plistlib; c=plistlib.load(open("EFI/OC/config.plist","rb")); assert c["#Revision"]["Original-Model"]=="iMac18,3"'
+          MODEL=$(/usr/libexec/PlistBuddy \
+            -c "Print :#Revision:Original-Model" \
+            EFI/OC/config.plist)
 
-          find . -maxdepth 5 -type f
+          echo "Detected model: $MODEL"
 
-          zip -r "$GITHUB_WORKSPACE/EFI-iMac14-2.zip" EFI System boot.efi
+          if [ "$MODEL" != "iMac14,2" ]; then
+            echo "ERROR: Incorrect model: $MODEL"
+            exit 1
+          fi
+
+          if [ ! -f EFI/BOOT/BOOTx64.efi ]; then
+            mkdir -p EFI/BOOT
+            cp System/Library/CoreServices/boot.efi \
+              EFI/BOOT/BOOTx64.efi
+          fi
+
+          test -f EFI/BOOT/BOOTx64.efi
+
+          echo "Model validation successful: iMac14,2"
+
+          find EFI -type f
+
+          zip -r "$GITHUB_WORKSPACE/EFI-iMac14-2.zip" EFI
 
       - name: Upload EFI
         uses: actions/upload-artifact@v4
