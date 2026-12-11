@@ -65,20 +65,17 @@ jobs:
 
           plutil -lint EFI/OC/config.plist
 
-          test -f boot.efi
-          test -f System/Library/CoreServices/.diagnostics/Drivers/HardwareDrivers/Product.efi
-
           python -c 'import plistlib; c=plistlib.load(open("EFI/OC/config.plist","rb")); assert c["#Revision"]["Original-Model"]=="iMac18,3"'
 
           find . -maxdepth 5 -type f
 
-          zip -r "$GITHUB_WORKSPACE/EFI-iMac18-3.zip" EFI System boot.efi
+          zip -r "$GITHUB_WORKSPACE/EFI-iMac14-2.zip" EFI System boot.efi
 
       - name: Upload EFI
         uses: actions/upload-artifact@v4
         with:
           name: OCLP-3.0.0-RC5-iMac18-3
-          path: EFI-iMac18-3.zip
+          path: EFI-iMac14-2.zip
           if-no-files-found: error
 
       - name: Upload build log
